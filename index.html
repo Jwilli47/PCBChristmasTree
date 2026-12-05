@@ -1,0 +1,958 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#071021">
+<title>PCB Christmas Tree</title>
+<style>
+  :root {
+    color-scheme: dark;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: #eef3f8;
+    background: #070e1c;
+    --muted: #b1bfd2;
+    --line: #829ab43c;
+    --gold: #f6d49a;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; }
+  button, select, input { font: inherit; }
+  button, select {
+    min-height: 40px;
+    color: inherit;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background-color: #17273c;
+  }
+  button { padding: 0 12px; cursor: pointer; }
+  button:hover, select:hover { background-color: #233851; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+  button:disabled { opacity: .45; cursor: default; }
+  .app {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-rows: auto minmax(215px, 1fr) auto;
+    min-height: 100vh;
+    min-height: 100svh;
+    height: 100dvh;
+    background:
+      radial-gradient(ellipse at 52% 52%, #243d58 0, #152a45 33%, transparent 70%),
+      linear-gradient(180deg, #060c19 1%, #0c1830 62%, #1e324c 84%, #101d31 100%);
+  }
+  .bar {
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: max(15px, env(safe-area-inset-top)) clamp(15px, 4vw, 56px) 8px;
+  }
+  h1 {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #f0ede5;
+    font: 400 clamp(1.1rem, 2.4vw, 1.72rem)/1.05 Georgia, serif;
+    letter-spacing: -.025em;
+  }
+  .brand { color: var(--gold); flex: none; }
+  .toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: #121e2fd9;
+    white-space: nowrap;
+    font-size: .875rem;
+  }
+  .scene { position: relative; min-width: 0; }
+  .scene svg { display: block; width: 100%; height: 100%; overflow: hidden; }
+  #star-link[href] { cursor: pointer; }
+  #snow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .controls {
+    z-index: 2;
+    width: min(calc(100% - 24px), 714px);
+    margin: 0 auto max(12px, env(safe-area-inset-bottom));
+    padding: 11px 14px;
+    border: 1px solid var(--line);
+    border-radius: 15px;
+    background: #101c2ded;
+    box-shadow: 0 14px 35px #050a13aa;
+  }
+  .transport, .options, .pattern-control, .playback, .sliders, .switches {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .transport, .options { justify-content: space-between; gap: 12px; }
+  .pattern-control { flex: 1; min-width: 0; }
+  .pattern-select {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 9px;
+    flex: 1;
+    min-width: 0;
+  }
+  .pattern-select span { color: var(--muted); font-size: .875rem; }
+  select {
+    appearance: none;
+    padding: 0 26px 0 11px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' viewBox='0 0 12 8'%3E%3Cpath stroke='%23bacbe1' stroke-linecap='round' stroke-width='1.5' d='m2 2 4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 9px center;
+    text-overflow: ellipsis;
+  }
+  .icon-button { min-width: 40px; padding: 0; }
+  .icon-button svg { display: block; margin: auto; }
+  .playback { flex: none; }
+  .playback button { font-size: .875rem; }
+  .playback #pause { min-width: 76px; }
+  .options { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
+  .sliders { flex: 1; justify-content: space-between; gap: 12px; }
+  .slider {
+    display: grid;
+    grid-template-columns: auto auto;
+    min-width: 0;
+    flex: 1;
+    gap: 2px 5px;
+    font-size: .875rem;
+    color: var(--muted);
+  }
+  output { justify-self: end; color: var(--gold); font-variant-numeric: tabular-nums; }
+  input[type="range"] { grid-column: 1 / -1; width: 100%; margin: 0; height: 20px; }
+  input { accent-color: #f0cf94; }
+  .switches { flex: none; font-size: .875rem; gap: 10px; }
+  .switches label { display: inline-flex; align-items: center; min-height: 32px; gap: 5px; }
+  .switches input { margin: 0; width: 17px; height: 17px; }
+  .version {
+    margin: 4px 0 0;
+    text-align: right;
+    color: var(--muted);
+    font-size: .75rem;
+    line-height: 1.2;
+  }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  @media (max-width: 630px) {
+    .transport { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px; }
+    .pattern-select { display: block; }
+    .pattern-select span { position: absolute; clip-path: inset(50%); }
+    select { width: 100%; }
+    .controls { padding: 9px; }
+    .playback { gap: 5px; }
+    .playback button { padding-inline: 7px; }
+    .playback #pause { min-width: 61px; }
+    .options { gap: 12px; }
+    .switches { gap: 8px; }
+  }
+  @media (max-width: 420px) {
+    .transport { grid-template-columns: minmax(0, 1fr); }
+    .playback { justify-content: flex-start; }
+    .playback button { min-height: 34px; }
+    .playback button:last-child { margin-left: auto; }
+    .options { gap: 9px; margin-top: 7px; padding-top: 7px; }
+    .switches { display: grid; gap: 0; }
+    .switches label { min-height: 23px; }
+  }
+  @media (max-height: 520px) {
+    .app { min-height: 350px; grid-template-rows: auto minmax(166px, 1fr) auto; }
+    .bar { padding-top: 6px; }
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <canvas id="snow" aria-hidden="true"></canvas>
+  <header class="bar">
+    <h1>
+      <svg class="brand" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 1.7v20.6M1.7 12h20.6M5.9 5.9l12.2 12.2m0-12.2L5.9 18.1" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>
+        <circle cx="12" cy="12" r="3" fill="currentColor"/>
+      </svg>
+      PCB Christmas Tree
+    </h1>
+    <button type="button" class="toggle" id="toggle-controls" aria-expanded="false" aria-controls="controls">
+      <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M3 5h14M3 10h14M3 15h14" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+        <path d="M7 3v4m6 1v4m-5 1v4" fill="none" stroke="#f6d49a" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+      <span>Show controls</span>
+    </button>
+  </header>
+  <section class="scene" aria-label="Animated Christmas tree">
+    <svg id="scene" viewBox="70 24 900 666" role="group" aria-labelledby="scene-title">
+      <title id="scene-title">A green Christmas tree circuit board and a five-pointed star in falling snow</title>
+      <defs id="scene-defs">
+        <linearGradient id="board-green" x1="0" y1="0" x2=".92" y2="1" gradientUnits="objectBoundingBox">
+          <stop stop-color="#237251"/><stop offset=".38" stop-color="#15593c"/>
+          <stop offset=".68" stop-color="#124e35"/><stop offset="1" stop-color="#0c372a"/>
+        </linearGradient>
+        <linearGradient id="board-edge" x2=".82" y2="1">
+          <stop stop-color="#6eb58a"/><stop offset=".42" stop-color="#3b9167"/><stop offset="1" stop-color="#1e684a"/>
+        </linearGradient>
+        <radialGradient id="ground-wash">
+          <stop stop-color="#a8c3e2" stop-opacity=".34"/>
+          <stop offset=".57" stop-color="#7897bf" stop-opacity=".14"/>
+          <stop offset="1" stop-color="#7897bf" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="ground-shadow">
+          <stop stop-color="#050d1a" stop-opacity=".86"/>
+          <stop offset="1" stop-color="#071426" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="gold-halo">
+          <stop stop-color="#ffcf69" stop-opacity=".48"/>
+          <stop offset=".25" stop-color="#f9b850" stop-opacity=".22"/>
+          <stop offset=".64" stop-color="#f9ad48" stop-opacity=".058"/>
+          <stop offset="1" stop-color="#fdac45" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="star-pale" x1=".1" y1="0" x2=".85" y2="1">
+          <stop stop-color="#f1f1ed"/><stop offset=".55" stop-color="#c9d4e2"/><stop offset="1" stop-color="#879cb4"/>
+        </linearGradient>
+        <linearGradient id="star-gold" x1=".1" y1="0" x2=".85" y2="1">
+          <stop stop-color="#fffbe3"/><stop offset=".45" stop-color="#ffe396"/><stop offset="1" stop-color="#ed9a37"/>
+        </linearGradient>
+        <radialGradient id="gold-core" cx=".45" cy=".42" r=".61">
+          <stop stop-color="#fffdec"/><stop offset="1" stop-color="#ffe298" stop-opacity="0"/>
+        </radialGradient>
+        <path id="star-shape"/>
+        <clipPath id="board-clip"><path id="board-clip-path"/></clipPath>
+      </defs>
+      <g aria-hidden="true">
+        <ellipse cx="509" cy="615" rx="525" ry="92" fill="url(#ground-wash)"/>
+        <ellipse cx="523" cy="629" rx="182" ry="20" fill="url(#ground-shadow)" opacity=".71"/>
+        <ellipse cx="524" cy="625" rx="82" ry="8" fill="url(#ground-shadow)" opacity=".86"/>
+        <ellipse id="star-shadow" cy="623" rx="38" ry="7" fill="url(#ground-shadow)"/>
+      </g>
+      <path id="board-thickness" fill="#0b3529" stroke="#0a2f26" stroke-width="1.5" stroke-linejoin="round"/>
+      <path id="board-face" fill="url(#board-green)" stroke="url(#board-edge)" stroke-width="1.05" stroke-linejoin="round"/>
+      <g id="spill" clip-path="url(#board-clip)"></g>
+      <g id="leds"></g>
+      <text id="board-marking" y="594" text-anchor="middle" fill="#b4d0bd" opacity=".88" font-size="8.6" letter-spacing=".12">Inspired by MyOtherMind's <tspan y="603">PICmas Tree V1.1 2008 and </tspan><tspan y="612">Eat'n Park's classic Christmas </tspan><tspan y="621">Star TV commercial</tspan></text>
+      <g id="star">
+        <circle id="star-halo" r="86" fill="url(#gold-halo)" opacity="0" pointer-events="none"/>
+        <a id="star-link" aria-hidden="true" aria-label="Watch the Christmas Star commercial on YouTube">
+          <use href="#star-shape" fill="url(#star-pale)" stroke="#dfecfa" stroke-width=".95" stroke-linejoin="round"/>
+          <path d="M0-28 0 1-26-8-7-10ZM0 1l16 20-16-9-16 9Z" fill="#f4f8ff" opacity=".19"/>
+          <g id="star-light" opacity="0">
+            <use href="#star-shape" fill="url(#star-gold)" stroke="#fff1bd" stroke-width="1.05" stroke-linejoin="round"/>
+            <use href="#star-shape" fill="url(#gold-core)" opacity=".8"/>
+          </g>
+        </a>
+      </g>
+    </svg>
+  </section>
+  <section class="controls" id="controls" aria-label="Playback controls" hidden>
+    <div class="transport">
+      <div class="pattern-control">
+        <button type="button" class="icon-button" id="previous" aria-label="Previous pattern" title="Previous pattern">
+          <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 4v12m10-11-7 5 7 5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg>
+        </button>
+        <label class="pattern-select"><span>Pattern</span>
+          <select id="pattern"><option value="intro" disabled>Opening animation</option></select>
+        </label>
+        <button type="button" class="icon-button" id="next" aria-label="Next pattern" title="Next pattern">
+          <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M15 4v12M5 5l7 5-7 5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="playback">
+        <button type="button" id="pause">Pause</button>
+        <button type="button" id="replay">Replay intro</button>
+        <button type="button" id="fullscreen">Fullscreen</button>
+      </div>
+    </div>
+    <div class="options">
+      <div class="sliders">
+        <label class="slider" for="speed"><span>Speed</span><output id="speed-value" for="speed">1×</output>
+          <input id="speed" type="range" min=".25" max="2.5" step=".05" value="1">
+        </label>
+        <label class="slider" for="dwell"><span>Dwell</span><output id="dwell-value" for="dwell">20 s</output>
+          <input id="dwell" type="range" min="1" max="60" step="1" value="20" aria-valuetext="20 seconds">
+        </label>
+      </div>
+      <div class="switches">
+        <label><input id="auto" type="checkbox" checked>Auto cycle</label>
+        <label><input id="snow-enabled" type="checkbox" checked>Snow</label>
+      </div>
+    </div>
+    <p class="version">v12/4/2026</p>
+    <p id="status" class="sr-only" role="status"></p>
+  </section>
+</main>
+<script>
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const clamp = (value, min = 0, max = 1) => Math.min(max, Math.max(min, value));
+  const lerp = (start, end, amount) => start + (end - start) * amount;
+  const smooth = (value) => {
+    const t = clamp(value);
+    return t * t * (3 - 2 * t);
+  };
+  const range = (value, start, end) => clamp((value - start) / (end - start));
+  const mix = (t, start, end) => smooth(range(t, start, end));
+  const svg = (name, attrs, parent) => {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', name);
+    for (const [key, val] of Object.entries(attrs)) el.setAttribute(key, val);
+    parent.append(el);
+    return el;
+  };
+
+  // Geometry traced from the 2008 V1.1 photograph. The crop cuts through
+  // the apex and trunk, so those ends are extended to meet their straight edges.
+  const photoPoint = ([x, y]) => [520 + (x - 230) * .96, 134 + (y + 13) * .96];
+  const photoCenterX = 229;
+  // Average each pair of photographed corners to straighten the symmetric outline.
+  const outlineHalf = [
+    [90.5, 116.5], [65.5, 132], [133.5, 237.5], [113, 252.5],
+    [172, 341.5], [148, 355], [216, 456], [72.5, 455.5], [72.5, 500],
+  ];
+  const outline = [
+    [photoCenterX, -13],
+    ...outlineHalf.map(([offset, y]) => [photoCenterX + offset, y]),
+    ...outlineHalf.slice().reverse().map(([offset, y]) => [photoCenterX - offset, y]),
+  ].map(photoPoint);
+  const tip = outline[0];
+  const [boardCenterX] = tip;
+  const marking = $('board-marking');
+  marking.setAttribute('x', boardCenterX);
+  for (const line of marking.children) line.setAttribute('x', boardCenterX);
+  const floor = photoPoint([230, 500])[1];
+  const bendRoot = photoPoint([230, 451])[1];
+
+  // Paired rows share a height and an offset from the PCB apex's centerline.
+  // The lower outer pairs are inset to keep the round lenses within the board edges.
+  const outerRows = [
+    ['J4', 'L4', 38, 66.5, 'orange'], ['I6', 'M6', 53, 132, 'green'],
+    ['H8', 'N8', 83, 189.5, 'yellow'], ['G10', 'O10', 111, 236, 'red'],
+    ['F12', 'P12', 116, 294, 'orange'], ['E14', 'Q14', 141, 344.5, 'green'],
+    ['D16', 'R16', 153, 401, 'yellow'], ['C18', 'S18', 178, 440, 'red'],
+  ];
+  const innerRows = [
+    ['I12', 'M12', 59, 271, 'yellow'], ['H14', 'N14', 73, 326, 'red'],
+    ['G16', 'O16', 78, 373.5, 'orange'], ['F18', 'P18', 90, 433, 'green'],
+  ];
+  const centerRows = [
+    ['K2', 13, 'yellow'], ['K5', 85, 'red'], ['K7', 145, 'orange'], ['K9', 197, 'green'],
+    ['K11', 248, 'yellow'], ['K13', 296, 'red'], ['K15', 342, 'orange'], ['K17', 387, 'green'],
+  ];
+  const side = (rows, right) => rows.map(([leftCell, rightCell, offset, y, color]) => [
+    right ? rightCell : leftCell, photoCenterX + (right ? offset : -offset), y, color,
+  ]);
+  // Preserve bank and bit order for the firmware masks.
+  const banks = [
+    side(outerRows, false),
+    side(outerRows, true),
+    [...side(innerRows, false), ...side(innerRows, true)],
+    centerRows.map(([cell, y, color]) => [cell, photoCenterX, y, color]),
+  ];
+  const leds = banks.flatMap((bank, bankIndex) => bank.map(([cell, x, y, color], slot) => ({
+    id: 'led-' + String(bankIndex * 8 + slot + 1).padStart(2, '0'),
+    cell, color, bank: bankIndex + 1, bit: 7 - slot, point: photoPoint([x, y]),
+  })));
+
+  // Light rendering. Each package moves as a rigid SVG group.
+  const colorway = {
+    red:    ['#c95147', '#811e29', '#38121c', '#ff483d', '#fff0d7'],
+    orange: ['#d17649', '#8e371d', '#401c18', '#ff7939', '#fff6c9'],
+    yellow: ['#c5ad41', '#807021', '#393017', '#ffd147', '#fffbdb'],
+    green:  ['#65a754', '#2c682f', '#143523', '#86eb5a', '#f1ffdb'],
+  };
+  const defs = $('scene-defs');
+  function gradient(id, attrs, stops) {
+    const element = svg('radialGradient', { id, ...attrs }, defs);
+    for (const [offset, color, opacity] of stops) {
+      svg('stop', { offset, 'stop-color': color, 'stop-opacity': opacity }, element);
+    }
+  }
+  for (const [color, [rim, dyed, dark, light, core]] of Object.entries(colorway)) {
+    gradient('lens-' + color, { cx: '.34', cy: '.26', r: '.78' },
+      [[0, rim, 1], [.34, dyed, 1], [.82, dark, 1], [1, dark, 1]]);
+    gradient('die-' + color, { cx: '.43', cy: '.41', r: '.65' },
+      [[0, core, 1], [.26, core, 1], [.55, light, 1], [.83, light, .79], [1, light, .14]]);
+    gradient('halo-' + color, {},
+      [[0, light, .67], [.2, light, .50], [.43, light, .23], [.72, light, .065], [1, light, 0]]);
+  }
+  const packages = leds.map((led) => {
+    const halo = svg('circle', { r: 37, fill: 'url(#halo-' + led.color + ')', opacity: 0 }, $('spill'));
+    const unit = svg('g', {
+      id: led.id, 'data-workbook-cell': led.cell, 'data-bank': led.bank, 'data-bit': led.bit,
+    }, $('leds'));
+    svg('circle', { cy: 1.9, r: 12, fill: '#071e17', opacity: .62 }, unit);
+    svg('circle', {
+      r: 10.15, fill: 'url(#lens-' + led.color + ')',
+      stroke: colorway[led.color][0], 'stroke-opacity': .65, 'stroke-width': .9,
+    }, unit);
+    svg('ellipse', { cx: -3, cy: -4.4, rx: 3.6, ry: 1.7, fill: '#fff3d8', opacity: .29, transform: 'rotate(-24 -3 -4.4)' }, unit);
+    const light = svg('circle', { r: 9.65, fill: 'url(#die-' + led.color + ')', opacity: 0 }, unit);
+    return { halo, unit, light, prior: -1 };
+  });
+  function renderLights(levels) {
+    packages.forEach((led, index) => {
+      const value = Math.round(clamp(levels[index]) * 255) / 255;
+      if (value === led.prior) return;
+      led.prior = value;
+      led.light.setAttribute('opacity', value ** .66);
+      led.halo.setAttribute('opacity', value ** .85);
+    });
+  }
+
+  // Bend a centerline by integrating its tangent, then place each point along
+  // the local normal. Subdivided outline edges follow the same field as the LEDs.
+  const bendLength = bendRoot - tip[1];
+  const resolution = 100;
+  const bendX = new Float64Array(resolution + 1);
+  const bendY = new Float64Array(resolution + 1);
+  let appliedBend = NaN;
+  function bendAngle(position, bend) {
+    return bend * position ** 1.16;
+  }
+  function deform(point, bend) {
+    const [x, y] = point;
+    if (y >= bendRoot || bend === 0) return [x, y, 0];
+    const position = clamp((bendRoot - y) / bendLength);
+    const slot = position * resolution;
+    const lower = Math.min(resolution - 1, Math.floor(slot));
+    const radians = bendAngle(position, bend);
+    const radialDistance = x - 520;
+    const curvature = Math.abs(bend) * 1.16 * position ** .16 / bendLength;
+    // Compress the inside of the bend before adjacent normals can cross.
+    const compression = radialDistance * bend < 0
+      ? (1 + (radialDistance * curvature / .83) ** 4) ** -.25
+      : 1;
+    const offset = radialDistance * compression;
+    return [
+      520 + lerp(bendX[lower], bendX[lower + 1], slot - lower) + offset * Math.cos(radians),
+      bendRoot + lerp(bendY[lower], bendY[lower + 1], slot - lower) - offset * Math.sin(radians),
+      radians,
+    ];
+  }
+  const outlineSamples = outline.flatMap((point, index) => {
+    const next = outline[(index + 1) % outline.length];
+    const count = Math.max(1, Math.ceil(Math.hypot(next[0] - point[0], next[1] - point[1]) / 7));
+    return Array.from({ length: count }, (_, sample) => [
+      lerp(point[0], next[0], sample / count), lerp(point[1], next[1], sample / count),
+    ]);
+  });
+  function renderBoard(bend) {
+    if (bend === appliedBend) return;
+    appliedBend = bend;
+    for (let i = 1; i <= resolution; i++) {
+      const radians = bendAngle((i - .5) / resolution, bend);
+      bendX[i] = bendX[i - 1] - Math.sin(radians) * bendLength / resolution;
+      bendY[i] = bendY[i - 1] - Math.cos(radians) * bendLength / resolution;
+    }
+    const path = 'M' + outlineSamples.map((point) => {
+      const [x, y] = deform(point, bend);
+      return x.toFixed(2) + ',' + y.toFixed(2);
+    }).join('L') + 'Z';
+    for (const id of ['board-face', 'board-thickness', 'board-clip-path']) $(id).setAttribute('d', path);
+    $('board-thickness').setAttribute('transform', 'translate(1.9 2.8)');
+    packages.forEach(({ halo, unit }, index) => {
+      const [x, y, turn] = deform(leds[index].point, bend);
+      unit.setAttribute('transform', 'translate(' + x + ' ' + y + ') rotate(' + (turn * 180 / Math.PI) + ')');
+      halo.setAttribute('cx', x);
+      halo.setAttribute('cy', y);
+    });
+  }
+  const starScale = 2;
+  const starVertices = [
+    [0, -30], [8, -11], [28.5, -9.3], [13, 4.5], [17.6, 24.3],
+    [0, 13.5], [-17.6, 24.3], [-13, 4.5], [-28.5, -9.3], [-8, -11],
+  ];
+  $('star-shape').setAttribute('d', 'M' + starVertices.join('L') + 'Z');
+  function groundContactHeight(rotation, scaleY) {
+    const radians = rotation * Math.PI / 180;
+    const bottom = Math.max(...starVertices.map(([x, y]) => x * Math.sin(radians) + y * Math.cos(radians)));
+    return floor - bottom * starScale * scaleY;
+  }
+  function attachedStar(bend) {
+    const [x, y, turn] = deform(tip, bend);
+    const offset = 12.5 * starScale; // Seat the PCB tip inside the star's lower notch.
+    return [x - Math.sin(turn) * offset, y - Math.cos(turn) * offset, turn * -180 / Math.PI];
+  }
+  function renderStar(x, y, rotation, scaleX, scaleY, glow, breath = 0) {
+    $('star').setAttribute('transform', 'translate(' + x + ' ' + y + ') scale(' + (scaleX * starScale) + ' ' + (scaleY * starScale) + ') rotate(' + rotation + ')');
+    $('star-halo').setAttribute('opacity', glow * (.91 + .09 * breath));
+    $('star-light').setAttribute('opacity', glow);
+    const altitude = clamp((floor - 20 - y) / 290);
+    $('star-shadow').setAttribute('cx', x);
+    $('star-shadow').setAttribute('rx', 52 + altitude * 20);
+    $('star-shadow').setAttribute('opacity', (.59 - altitude * .45) * (1 - glow * .8));
+  }
+
+  // PIC16F685 pattern engine, from John A. Toebes's tree1_1.asm.
+  // The data below comes from LOOKUP_INITIAL, LOOKUP_TOGGLE, LOOKUP_SCHEMEDATA,
+  // GETSIN and GET_FILLORDER. Bank and bit order matches the physical circuit.
+  const picRefresh = .014336; // 14 Timer1 high bytes, 256 ticks each, at 4 µs per tick.
+  const fullDuty = 200;
+  const maxPwmValue = 255; // Drip's byte arithmetic can produce values above the usual 200.
+  const firmwareTables = {
+    Marquis: {
+      width: 8, offsets: [18, 12, 6, 0], restartOnWrap: true,
+      initial: [
+        0xff, 0x7f, 0x7f, 0xff, 0xff, 0xff, 0xff, 0xee, 0xee, 0xff, 0xff, 0xff, 0xb6,
+        0xdb, 0xdb, 0x6d, 0x6d, 0xb6, 0x6d, 0xdb, 0xdb, 0xb6, 0xb6, 0x6d,
+      ],
+      toggle: [
+        0x7f, 0x7f, 0xff, 0xff, 0xff, 0xff, 0xee, 0xee, 0xff, 0xff, 0xff, 0xff, 0xdb,
+        0xdb, 0x6d, 0x6d, 0xb6, 0xb6, 0xdb, 0xdb, 0xb6, 0xb6, 0x6d, 0x6d,
+      ],
+    },
+    CycleDown: {
+      width: 24, offsets: [0, 0, 0, 0], restartOnWrap: false,
+      initial: [
+        0x77, 0x77, 0xbb, 0xbb, 0xdd, 0xdd, 0xee, 0xee,
+      ],
+      toggle: [
+        0x77, 0xbb, 0xbb, 0xdd, 0xdd, 0xee, 0xee, 0x77,
+      ],
+    },
+    Fountain: {
+      width: 20, offsets: [36, 36, 18, 0], restartOnWrap: true,
+      initial: [
+        0xfe, 0xfc, 0xf9, 0xf3, 0xe7, 0xcf, 0x9f, 0x3f, 0x7f, 0x7f, 0x3f, 0x1f, 0xaf,
+        0x57, 0xab, 0x55, 0xaa, 0x00, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+        0xff, 0xff, 0xff, 0xff, 0xff, 0x77, 0xbb, 0x55, 0xaa, 0x00, 0xff, 0xff, 0xff,
+        0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x7f, 0xbf, 0x5f, 0xaf, 0x57, 0xab, 0x55,
+        0xaa, 0x00,
+      ],
+      toggle: [
+        0xfc, 0xf9, 0xf3, 0xe7, 0xcf, 0x9f, 0x3f, 0x7f, 0x7f, 0x3f, 0x1f, 0xaf, 0x57,
+        0xab, 0x55, 0xaa, 0x00, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+        0xff, 0xff, 0xff, 0xff, 0x77, 0xbb, 0x55, 0xaa, 0x00, 0xff, 0xff, 0xff, 0xff,
+        0xff, 0xff, 0xff, 0xff, 0xff, 0x7f, 0xbf, 0x5f, 0xaf, 0x57, 0xab, 0x55, 0xaa,
+        0x00, 0xff,
+      ],
+    },
+    OneColor: {
+      width: 35, offsets: [0, 0, 6, 6], restartOnWrap: false,
+      initial: [
+        0xff, 0x77, 0x77, 0xff, 0xbb, 0xbb, 0xff, 0xdd, 0xdd, 0xff, 0xee, 0xee,
+      ],
+      toggle: [
+        0x77, 0x77, 0xff, 0xbb, 0xbb, 0xff, 0xdd, 0xdd, 0xff, 0xee, 0xee, 0xff,
+      ],
+    },
+    Star: {
+      width: 30, offsets: [24, 16, 8, 0], restartOnWrap: true,
+      initial: [
+        0xff, 0xf7, 0xff, 0xef, 0xdb, 0xbd, 0xfe, 0x7f, 0xff, 0xff, 0xff, 0x77, 0xff,
+        0xbb, 0xdd, 0xff, 0xff, 0xff, 0xff, 0xff, 0xc7, 0xbb, 0x7d, 0xfe, 0xff, 0xff,
+        0xff, 0xff, 0xc7, 0xbb, 0x7d, 0xfe,
+      ],
+      toggle: [
+        0xf7, 0xf7, 0xef, 0xcb, 0x99, 0xbc, 0x7e, 0x7f, 0xff, 0xff, 0x77, 0x77, 0xbb,
+        0x99, 0xcc, 0xff, 0xff, 0xff, 0xff, 0xc7, 0x83, 0x39, 0x7c, 0xfe, 0xff, 0xff,
+        0xff, 0xc7, 0x83, 0x39, 0x7c, 0xfe,
+      ],
+    },
+    Swing: {
+      width: 18, offsets: [30, 20, 10, 0], restartOnWrap: true,
+      initial: [
+        0x7f, 0x7f, 0x0f, 0x00, 0x0f, 0x7f, 0x7f, 0x0f, 0x00, 0x0f, 0xff, 0xff, 0xf0,
+        0xff, 0x0f, 0xff, 0xff, 0x0f, 0xff, 0xf0, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff,
+        0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x00, 0x00, 0xff, 0xff,
+        0xff,
+      ],
+      toggle: [
+        0x7f, 0x0f, 0x00, 0x0f, 0x7f, 0x7f, 0x0f, 0x00, 0x0f, 0x7f, 0xff, 0xf0, 0xff,
+        0x0f, 0xff, 0xff, 0x0f, 0xff, 0xf0, 0xff, 0x00, 0xff, 0xff, 0xff, 0xff, 0xff,
+        0xff, 0xff, 0xff, 0x00, 0xff, 0xff, 0xff, 0xff, 0x00, 0x00, 0xff, 0xff, 0xff,
+        0xff,
+      ],
+    },
+  };
+  const glowCurve = [
+    0, 1, 4, 6, 9, 11, 14, 16, 18, 21, 23, 26, 28, 31, 33, 36, 38, 40, 43, 45, 48, 50,
+    52, 55, 57, 59, 62, 64, 66, 69, 71, 73, 76, 78, 80, 82, 85, 87, 89, 91, 94, 96,
+    98, 100, 102, 104, 106, 108, 110, 113, 115, 117, 119, 121, 122, 124, 126, 128,
+    130, 132, 134, 136, 137, 139, 141, 143, 144, 146, 148, 149, 151, 153, 154, 156,
+    157, 159, 160, 162, 163, 165, 166, 167, 169, 170, 171, 173, 174, 175, 176, 177,
+    178, 180, 181, 182, 183, 184, 185, 186, 186, 187, 188, 189, 190, 191, 191, 192,
+    193, 193, 194, 195, 195, 196, 196, 197, 197, 197, 198, 198, 198, 199, 199, 199,
+    199, 200, 200, 200, 200, 200,
+  ];
+  const dripFillOrder = [
+    7, 15, 19, 23, 6, 14, 31, 18, 22, 5, 13, 30, 17, 21, 29, 4, 12, 16, 20, 28, 3, 11,
+    27, 2, 10, 26, 1, 9, 25, 0, 8, 24,
+  ];
+
+  // DEFSCHEME spreads 200 PWM units over a programmable number of refreshes.
+  function pwmRamp(width) {
+    const span = Math.floor(fullDuty / width);
+    const remainder = fullDuty - width * span;
+    const skip1 = remainder ? Math.ceil(width / remainder) : 0;
+    const leftover = skip1 ? remainder - Math.floor(width / skip1) : 0;
+    const skip2 = leftover ? Math.ceil(width / leftover) : 0;
+    return Float32Array.from({ length: width }, (_, step) => (
+      step * span + (skip1 ? Math.floor(step / skip1) : 0) + (skip2 ? Math.floor(step / skip2) : 0)
+    ) / fullDuty);
+  }
+  function tableScheme(name) {
+    const { width, offsets, restartOnWrap, initial, toggle } = firmwareTables[name];
+    const stagesPerCycle = initial.length - (restartOnWrap ? Math.max(...offsets) : 0);
+    const ramp = pwmRamp(width);
+    const sample = (tick, target) => {
+      const stage = Math.floor(tick / width) % stagesPerCycle;
+      const fade = ramp[tick % width];
+      for (let bank = 0; bank < offsets.length; bank++) {
+        const row = (stage + offsets[bank]) % initial.length;
+        const before = initial[row];
+        const after = toggle[row];
+        for (let slot = 0; slot < 8; slot++) {
+          const bit = 128 >> slot;
+          const duty = fullDuty * lerp(Number(!(before & bit)), Number(!(after & bit)), fade);
+          target[bank * 8 + slot] = duty / maxPwmValue;
+        }
+      }
+    };
+    return { name, start: () => sample };
+  }
+
+  // RANDOM rotates an 8-bit seed with feedback from bits 7, 5, 4 and 3.
+  // The browser supplies the initial seed. Subsequent bytes use the PIC generator.
+  let picSeed = crypto.getRandomValues(new Uint8Array(1))[0] | 16;
+  function nextPicByte() {
+    const feedback = ((picSeed >> 7) ^ (picSeed >> 5) ^ (picSeed >> 4) ^ (picSeed >> 3)) & 1;
+    picSeed = ((picSeed << 1) & 255) | feedback;
+    return picSeed;
+  }
+  function randomScheme(name, rateMask, noFade) {
+    return {
+      name,
+      start() {
+        // INIT_RANDOM chooses a phase, a starting dark/light half and a rate per LED.
+        const fastest = rateMask + (rateMask & -rateMask);
+        const makeChannel = () => {
+          const phase = nextPicByte();
+          const flags = nextPicByte();
+          return { phase, dark: Boolean(flags & 128), rate: (flags & rateMask) || fastest };
+        };
+        // SHOW_RANDOM reads each bank from LED08 back to LED01.
+        const channels = Array.from({ length: 4 }, () => Array.from({ length: 8 }, makeChannel).reverse()).flat();
+        return (tick, target) => {
+          channels.forEach(({ phase, dark, rate }, index) => {
+            const position = phase + tick * rate;
+            const half = Math.floor(position / 256);
+            const slot = position % 256;
+            if (dark !== Boolean(half % 2)) target[index] = 0;
+            else if (noFade) target[index] = slot >= 128 ? fullDuty / maxPwmValue : 0;
+            else target[index] = glowCurve[Math.min(slot, 255 - slot)] / maxPwmValue;
+          });
+        };
+      },
+    };
+  }
+
+  function buildDripPass() {
+    // INIT_DRIP and RESET_DRIP. The first drop starts with a longer delay on the spine.
+    const levels = new Uint8Array(32);
+    const lineSteps = [45, 49, 53, 57, 61, 65, 69];
+    const center = 24;
+    const frames = [];
+    for (let repetition = 30; repetition >= 1; repetition--) {
+      for (let stage = 40; stage >= 1; stage--) {
+        if (repetition === 1) {
+          // DRAIN_DRIP sweeps from the top down, with four quarter-duty steps.
+          levels.fill(0);
+          let limit = Math.min(29, stage);
+          let fadeSteps = 4;
+          let duty = fullDuty;
+          for (let index = 0; index < 29; index++) {
+            levels[dripFillOrder[index]] = duty;
+            if (--limit < 0 && --fadeSteps >= 0) duty -= 50;
+          }
+        } else {
+          // FILL_DRIP ramps the yellow tip and moves a pulse through each spine LED.
+          if (stage >= 38) levels[center] = 40 - stage;
+          else levels[center] += stage >= 5 ? 6 : -50;
+          lineSteps.forEach((previous, index) => {
+            const stageAtLed = previous === 1 ? 40 : previous - 1;
+            lineSteps[index] = stageAtLed;
+            if (stageAtLed <= 8) levels[center + index + 1] += stageAtLed >= 5 ? 50 : -50;
+          });
+          // Each arriving pulse leaves one more LED lit, in GET_FILLORDER order.
+          let settled = 29 - repetition;
+          if (settled >= 0) {
+            const bottomStage = lineSteps[6];
+            if (bottomStage < 6) levels[dripFillOrder[settled]] = fullDuty - levels[center + 7];
+            if (bottomStage >= 29) settled++;
+            for (let index = 0; index < settled; index++) levels[dripFillOrder[index]] = fullDuty;
+          }
+        }
+        frames.push(levels.slice());
+      }
+    }
+    return frames;
+  }
+  function dripScheme() {
+    const frames = buildDripPass();
+    const sample = (tick, target) => {
+      const state = frames[tick % frames.length];
+      for (let channel = 0; channel < state.length; channel++) target[channel] = state[channel] / maxPwmValue;
+    };
+    return { name: 'Drip', start: () => sample };
+  }
+
+  const program = [
+    tableScheme('Marquis'),
+    randomScheme('Glowing Random', 7, false),
+    tableScheme('CycleDown'),
+    tableScheme('Fountain'),
+    tableScheme('OneColor'),
+    tableScheme('Star'),
+    tableScheme('Swing'),
+    randomScheme('flashing', 24, true),
+    dripScheme(),
+  ];
+  const openingLights = program[0].start();
+  function samplePattern(sampler, time, target) {
+    const tick = Math.floor(time / picRefresh + 1e-8);
+    sampler(tick, target);
+  }
+
+  // Wordless opening. Ground contacts are split from the jumps so squash and
+  // stretch have their own timing. The final hop ends at the actual moving tip.
+  const introLength = 28;
+  const attachTime = 20.06;
+  const bendPeak = 3.146;
+  const poses = [
+    [0, 248, 604, -13, 1, .91], [1.15, 248, 604, -13, 1, .91],
+    [1.62, 250, 601, -5, .94, 1.02], [1.97, 258, 611, 3, 1.2, .59],
+    [2.13, 272, 558, 11, .82, 1.18], [2.52, 295, 529, 24, .98, 1.01],
+    [2.94, 286, 609, 46, 1.18, .68], [3.10, 276, 619, 73, 1.12, .39],
+    [3.5, 269, 607, -11, 1, .83], [4.6, 269, 609, -9, 1.04, .78],
+    [5.48, 271, 598, 17, .92, 1.03], [5.85, 282, 613, 16, 1.23, .56],
+    [6.05, 309, 520, 20, .78, 1.24], [6.55, 362, 395, 22, .99, 1.02],
+    [7.05, 343, 490, -5, .84, 1.12], [7.55, 306, 617, -33, 1.24, .42],
+    [7.68, 291, 603, -50, 1, .87], [8.06, 280, 614, -63, 1.15, .44],
+    [8.5, 277, 608, -21, 1, .78], [10.4, 277, 608, -17, 1, .78],
+    [11.45, 281, 600, 11, .98, 1], [12.19, 277, 608, 5, 1.08, .76],
+    [12.64, 282, 616, 8, 1.24, .42], [12.91, 333, 466, 19, .74, 1.27],
+    [13.52, 403, 247, 27, .91, 1.16], [13.99, 427, 151, 11, 1, 1],
+    [14.36, 392, 230, -13, .9, 1.13], [14.91, 331, 473, -41, .83, 1.16],
+    [15.33, 293, 611, -67, 1.21, .53], [15.50, 282, 620, -77, 1.16, .29],
+    [16.01, 241, 617, -87, 1.05, .34], [17.67, 241, 617, -87, 1.05, .34],
+    [18.68, 239, 614, -77, 1.07, .48], [19.37, 234, 590, -113, .99, .78],
+  ];
+  function poseSlope(index, axis) {
+    if (index === 0 || index === poses.length - 1) return 0;
+    const before = poses[index - 1], current = poses[index], after = poses[index + 1];
+    const incoming = (current[axis] - before[axis]) / (current[0] - before[0]);
+    const outgoing = (after[axis] - current[axis]) / (after[0] - current[0]);
+    return incoming * outgoing > 0 ? 2 / (1 / incoming + 1 / outgoing) : 0;
+  }
+  function interpolatePose(index, axis, u) {
+    const before = poses[index], after = poses[index + 1];
+    const span = after[0] - before[0];
+    const a = poseSlope(index, axis) * span;
+    const b = poseSlope(index + 1, axis) * span;
+    return lerp(before[axis], after[axis], smooth(u)) + u * (1 - u) * ((1 - u) * a - u * b);
+  }
+  function preAttachPose(time) {
+    const last = poses.at(-1);
+    if (time >= last[0]) {
+      const finish = attachedStar(appliedBend);
+      const u = mix(time, last[0], attachTime);
+      return [...finish, 1, 1].map((value, i) => lerp(last[i + 1], value, u));
+    }
+    const index = Math.max(0, poses.findIndex(([t]) => t > time) - 1);
+    const u = range(time, poses[index][0], poses[index + 1][0]);
+    return [1, 2, 3, 4, 5].map(axis => interpolatePose(index, axis, u));
+  }
+  function openingBend(time) {
+    if (time < 17.65) return .032 * mix(time, 16.75, 17.56);
+    if (time < attachTime) return lerp(.032, bendPeak, mix(time, 17.65, 19.98));
+    if (time < 22.09) return lerp(bendPeak, -.105, mix(time, attachTime, 22.09));
+    if (time < 22.44) return lerp(-.105, .045, mix(time, 22.09, 22.44));
+    if (time < 22.76) return lerp(.045, -.012, mix(time, 22.44, 22.76));
+    return lerp(-.012, 0, mix(time, 22.76, 23.04));
+  }
+  const brightness = new Float32Array(leds.length);
+  function renderOpening(time) {
+    const bend = openingBend(time);
+    renderBoard(bend);
+    const attached = time >= attachTime;
+    const [x, y, turn, sx = 1, sy = 1] = attached ? attachedStar(bend) : preAttachPose(time);
+    const height = attached ? y : Math.min(y, groundContactHeight(turn, sy));
+    renderStar(x, height, turn, sx, sy, mix(time, 23.02, 23.93), Math.sin(time * 2.2));
+    const handoff = mix(time, 27.05, introLength);
+    samplePattern(openingLights, 0, brightness);
+    leds.forEach(({ point, bit }, index) => {
+      const delay = (point[1] - tip[1]) / 164 + (bit % 3) * .055;
+      brightness[index] = lerp(mix(time, 24.08 + delay, 24.58 + delay), brightness[index], handoff);
+    });
+    renderLights(brightness);
+  }
+  function renderPattern(sampler, elapsed, clock) {
+    renderBoard(0);
+    const [x, y, rotation] = attachedStar(0);
+    renderStar(x, y, rotation, 1, 1, 1, Math.sin(clock * 2.2));
+    samplePattern(sampler, elapsed, brightness);
+    renderLights(brightness);
+  }
+
+  // Snow lives in its own canvas and shares only the pause clock.
+  const snow = $('snow');
+  const context = snow.getContext('2d');
+  let width = 0, height = 0, pixelRatio = 1;
+  function resize() {
+    const bounds = snow.getBoundingClientRect();
+    width = bounds.width;
+    height = bounds.height;
+    pixelRatio = Math.min(2, window.devicePixelRatio || 1);
+    snow.width = Math.round(width * pixelRatio);
+    snow.height = Math.round(height * pixelRatio);
+    context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    $('scene').setAttribute('viewBox', width < 620 ? '164 20 610 663' : '70 10 900 680');
+  }
+  new ResizeObserver(resize).observe(document.querySelector('.app'));
+  const flakes = Array.from({ length: 142 }, (_, i) => ({
+    x: (i * .618034 + .05) % 1, y: (i * .414214 + .19) % 1,
+    radius: .78 + (i % 13) * .145, speed: 12 + (i * 89 % 27),
+    drift: 5 + (i * 37 % 16), phase: i * 1.37, alpha: .18 + (i * 13 % 32) / 100,
+  }));
+  function renderSnow(time, enabled) {
+    context.clearRect(0, 0, width, height);
+    if (!enabled) return;
+    const travel = height + 30;
+    for (const flake of flakes) {
+      const x = ((flake.x * width + flake.drift * time + Math.sin(flake.phase + time * .49) * 13) % (width + 32)) - 16;
+      const y = ((flake.y * travel + flake.speed * time) % travel) - 15;
+      context.fillStyle = 'rgba(218,233,255,' + flake.alpha + ')';
+      context.beginPath();
+      context.arc(x, y, flake.radius, 0, Math.PI * 2);
+      context.fill();
+    }
+  }
+
+  // Playback and scheduling. Dwell is independent of the pattern speed.
+  const select = $('pattern');
+  const starLink = $('star-link');
+  const commercialUrl = 'https://www.youtube.com/watch?v=-W2IP-BTu30';
+  for (const { name } of program) select.add(new Option(name, name));
+  select.value = 'intro';
+  let opening = true, paused = false, active = 0;
+  let currentSampler = openingLights;
+  let elapsed = 0, dwellElapsed = 0, clock = 0, speed = 1;
+  let dwell = $('dwell').valueAsNumber;
+  let auto = true, snowEnabled = true, priorTime;
+  const status = $('status');
+  function updateStatus(message = '') {
+    select.value = opening ? 'intro' : program[active].name;
+    status.textContent = message;
+  }
+  function changePattern(index) {
+    opening = false;
+    active = (index + program.length) % program.length;
+    currentSampler = program[active].start();
+    elapsed = 0;
+    dwellElapsed = 0;
+    updateStatus(program[active].name);
+  }
+  function setPause(value) {
+    paused = value;
+    $('pause').textContent = value ? 'Resume' : 'Pause';
+    status.textContent = value ? 'Animation paused' : 'Animation resumed';
+  }
+  select.addEventListener('change', () => changePattern(program.findIndex(({ name }) => name === select.value)));
+  $('previous').addEventListener('click', () => changePattern(opening ? program.length - 1 : active - 1));
+  $('next').addEventListener('click', () => changePattern(opening ? 0 : active + 1));
+  $('pause').addEventListener('click', () => setPause(!paused));
+  $('replay').addEventListener('click', () => {
+    starLink.removeAttribute('href');
+    starLink.setAttribute('aria-hidden', 'true');
+    elapsed = 0;
+    dwellElapsed = 0;
+    opening = true;
+    active = 0;
+    setPause(false);
+    updateStatus('Opening animation');
+  });
+  $('auto').addEventListener('change', (event) => {
+    auto = event.target.checked;
+    dwellElapsed = 0;
+  });
+  $('snow-enabled').addEventListener('change', (event) => { snowEnabled = event.target.checked; });
+  $('speed').addEventListener('input', (event) => {
+    speed = event.target.valueAsNumber;
+    $('speed-value').value = speed + '×';
+  });
+  $('dwell').addEventListener('input', (event) => {
+    dwell = event.target.valueAsNumber;
+    dwellElapsed = 0;
+    $('dwell-value').value = dwell + ' s';
+    event.target.setAttribute('aria-valuetext', dwell + ' seconds');
+  });
+  $('toggle-controls').addEventListener('click', (event) => {
+    const button = event.currentTarget;
+    const visible = $('controls').hidden;
+    $('controls').hidden = !visible;
+    button.setAttribute('aria-expanded', String(visible));
+    button.querySelector('span').textContent = visible ? 'Hide controls' : 'Show controls';
+  });
+  $('fullscreen').disabled = !document.fullscreenEnabled;
+  $('fullscreen').addEventListener('click', async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      status.textContent = 'Fullscreen unavailable';
+    }
+  });
+  document.addEventListener('fullscreenchange', () => {
+    $('fullscreen').textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';
+  });
+  document.addEventListener('visibilitychange', () => { priorTime = undefined; });
+
+  function advance(delta) {
+    clock += delta;
+    const progress = delta * speed;
+    if (opening) {
+      elapsed += progress;
+      if (elapsed < introLength) return;
+      const remainder = (elapsed - introLength) / speed;
+      changePattern(0);
+      starLink.setAttribute('href', commercialUrl);
+      starLink.removeAttribute('aria-hidden');
+      advancePattern(remainder);
+    } else {
+      advancePattern(delta);
+    }
+  }
+  function advancePattern(delta) {
+    if (!auto || dwellElapsed + delta < dwell) {
+      elapsed += delta * speed;
+      if (auto) dwellElapsed += delta;
+      return;
+    }
+    let remaining = delta + dwellElapsed - dwell;
+    changePattern(active + 1);
+    // Process a long frame without losing a scheduler boundary.
+    while (remaining >= dwell) {
+      remaining -= dwell;
+      changePattern(active + 1);
+    }
+    dwellElapsed = remaining;
+    elapsed = remaining * speed;
+  }
+  function tick(time) {
+    const delta = priorTime === undefined || document.hidden ? 0 : (time - priorTime) / 1000;
+    priorTime = time;
+    if (!paused) advance(Math.max(0, delta));
+    if (opening) renderOpening(elapsed);
+    else renderPattern(currentSampler, elapsed, clock);
+    renderSnow(clock, snowEnabled);
+    requestAnimationFrame(tick);
+  }
+  resize();
+  renderOpening(0);
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
